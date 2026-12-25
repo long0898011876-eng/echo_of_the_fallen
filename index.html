@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Echo of the Fallen</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;background:#08090a;color:#d9d0bd;font-family:serif}
+canvas{position:fixed;left:0;top:0;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+#hud{position:fixed;left:calc(10px + env(safe-area-inset-left));top:8px;width:180px;font-size:13px}
+.bar{height:9px;border:1px solid #8a7d64;margin-bottom:4px;background:#1a1715}.bar i{display:block;height:100%;width:100%}
+#hp{background:#a8322d}#en{background:#2f9c93}
+button{position:fixed;width:60px;height:60px;border-radius:50%;border:2px solid #8a7d64;background:#1c191699;color:#d9d0bd;font:14px serif;touch-action:none}
+button.on{background:#b9772f}
+#bL{left:calc(16px + env(safe-area-inset-left));bottom:20px;width:70px;height:70px}
+#bR{left:calc(100px + env(safe-area-inset-left));bottom:20px;width:70px;height:70px}
+#bA{right:calc(16px + env(safe-area-inset-right));bottom:20px;width:84px;height:84px;font-size:17px}
+#bJ{right:112px;bottom:16px}#bD{right:96px;bottom:88px}#bS{right:22px;bottom:116px}
+#bP{right:10px;top:8px;width:56px;height:56px}#bH{right:74px;top:8px;width:56px;height:56px}
+#menu{position:fixed;inset:0;background:#000c;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;z-index:5}
+#menu button{position:static;width:220px;height:44px;border-radius:4px}
+#dialog{position:fixed;left:15%;right:15%;top:max(72px,14%);display:none;z-index:4;background:#121010ee;border:1px solid #8a7d64;padding:14px;font-size:16px;line-height:1.5}
+#info{display:block;margin-top:6px}
+#rot{display:none}
+@media (orientation:portrait){#rot{display:flex;position:fixed;inset:0;z-index:9;background:#08090a;align-items:center;justify-content:center}}
+body>button{opacity:.6}
+body.ui>button,body.ui #hud{display:none}
+#dialog,#menu{position:fixed;left:12%;right:12%;top:8px;bottom:auto;max-height:30%;overflow:auto;touch-action:pan-y;background:rgba(12,12,16,.85);border:1px solid #8a7d64;border-radius:10px;padding:8px 12px}
+#dialog{font-size:14px;line-height:1.35}#dialog p{margin:3px 0}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.opts button,#menu button{position:static;width:100%;height:32px;border-radius:6px}
+#menu{grid-template-columns:repeat(3,1fr);gap:6px}
+#banner{position:fixed;inset:0;z-index:6;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;background:#000a;color:#e8d9a8;font:bold 24px serif;letter-spacing:3px;text-shadow:0 0 12px #c4702d}
+#banner small{font:12px serif;color:#8a7d64;margin-top:14px}
+#title,#confirm{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;background:#08090a}
+#title{z-index:7;display:flex}#confirm{z-index:8;background:#000d;padding:20px}
+#title h1{margin:0 0 10px;font-size:28px;letter-spacing:4px;color:#e8d9a8}
+#title button,#confirm button{position:static;width:200px;height:42px;border-radius:6px}
+#title button:disabled{opacity:.35}
+#dialog{top:auto;bottom:8px}
+#bA{width:80px;height:80px}
+#bJ,#bD,#bS,#bH,#bI,#bN,#bP{width:58px;height:58px}
+#bJ{right:123px;bottom:25px}#bD{right:95px;bottom:99px}#bS{right:27px;bottom:127px}
+#bI{right:100px;bottom:170px;border-color:#ffb347}#bN{right:138px;top:8px}
+#bI.off{display:none}
+#bT,#bG,#bK{width:58px;height:58px}#bT{right:163px;bottom:88px}#bG{right:189px;bottom:18px}#bK{right:202px;top:8px}
+button.icon{color:transparent;background-size:400% 400%;background-color:#1c191699}
+button[data-n]::after{content:attr(data-n);position:absolute;right:2px;bottom:0;color:#fff;font:bold 13px serif;text-shadow:0 0 3px #000}
+button.cd{opacity:.4!important;filter:grayscale(1)}
+#panel{position:fixed;inset:8px 12%;z-index:6;display:none;overflow:auto;touch-action:pan-y;background:rgba(12,12,16,.94);border:1px solid #8a7d64;border-radius:10px;padding:10px 14px;font-size:14px}
+#panel button{position:static;width:100%;height:auto;min-height:36px;border-radius:6px;margin-top:6px}
+#panel button:disabled{opacity:.4}
+#panel button small{display:block;font-size:11px;line-height:1.3;color:#a99d85;margin-top:2px}
+#b3,#b4{width:58px;height:58px;font-size:11px;line-height:1.1;padding:2px}
+#b3{right:27px;bottom:192px}#b4{right:170px;bottom:156px}
+#b3.off,#b4.off{display:none}
+/* ---------- BÀN RUNE ---------- */
+#rb{--w:min(100vw,177.78vh);position:fixed;inset:0;z-index:6;display:none;align-items:center;justify-content:center;background:#000d;font-size:calc(var(--w)/52)}
+@supports (height:100dvh){#rb{--w:min(100vw,177.78dvh)}}
+#rb .rbBox{position:relative;flex:none;width:var(--w);height:calc(var(--w)*.5625);background:url('assets/ui_rune_panel.png') center/100% 100%}
+#rb .rbBox>*{position:absolute}
+#rb button{position:static;width:auto;height:auto;margin:0;padding:0;border-radius:4px;border:1px solid transparent;background-color:transparent;color:#d9d0bd;font:inherit;touch-action:manipulation}
+#rb .rbTitle,#rb .rbHead{display:flex;align-items:center;justify-content:center;font-weight:bold;color:#e8d9a8}
+#rb .rbTitle{left:39%;top:4%;width:22.2%;height:5%;font-size:1.25em}
+#rb .rbHead{left:12%;top:21.8%;width:17%;height:6%}
+#rb .rbBox>.rbX{position:absolute;left:93.6%;top:3.4%;width:5.2%;height:8.2%;font-weight:bold}
+#rb .rbBox>.rbSlot{position:absolute;width:5.9%;height:10.5%;background-repeat:no-repeat}
+#rb .rbBox>.s0,#rb .rbBox>.s2{left:12.7%}#rb .rbBox>.s1,#rb .rbBox>.s3{left:22.4%}
+#rb .rbBox>.s0,#rb .rbBox>.s1{top:34.1%}#rb .rbBox>.s2,#rb .rbBox>.s3{top:50.9%}
+#rb .rbTag{position:absolute;left:-12%;right:-12%;top:100%;font-size:.72em;line-height:1.3;white-space:nowrap;text-shadow:0 0 3px #000,0 0 3px #000}
+#rb .rbPas{left:11.6%;top:65.5%;width:18%;height:22%;display:flex;flex-direction:column;gap:2%}
+#rb .rbPas .rbRow{flex:1;min-height:0;display:flex;align-items:center;gap:6%;background:#181613;border-color:#6d6250;text-align:left}
+#rb .rbMini{height:100%;aspect-ratio:1;flex:none;background:#24211d no-repeat}
+#rb .rbRow .rbName{font-size:.78em;line-height:1.05}
+#rb .rbList{left:39.8%;top:15.6%;width:51.2%;height:58.6%;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#rb .rbList *{touch-action:pan-y}#rb .rbCard.lock{opacity:.45}
+#rb .rbGroup{color:#e8d9a8;font-weight:bold;margin:.3em 0}
+#rb .rbGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:.4em}
+#rb .rbGrid .rbCard{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:.2em;min-width:0}
+#rb .rbPic{width:78%;aspect-ratio:1;background-repeat:no-repeat}
+#rb .rbCard .rbName{font-size:.75em;line-height:1.15;margin-top:.2em}
+#rb .used .rbName{color:#ffd83d}
+#rb .rbEmpty{grid-column:1/-1;color:#a99d85}
+#rb .rbInfo{left:41%;top:77.8%;width:52%;height:11.8%;display:flex;align-items:center;gap:.6em;overflow:hidden}
+#rb .rbText{flex:1;min-width:0;line-height:1.2}
+#rb .rbBold{font-weight:bold;color:#e8d9a8}
+#rb .rbDesc{font-size:.8em;color:#c4b89e}
+#rb .rbAct{flex:none;max-width:48%;display:grid;grid-template-columns:auto auto;gap:3px}
+#rb .rbAct .rbBtn{padding:.25em .5em;font-size:.8em;border-color:#b9772f;background:#3a2a18;white-space:nowrap}
+#rb .sel{border-color:#ffd83d!important;box-shadow:0 0 6px #ffd83d}
+button.rk{border-radius:14px}
+</style></head><body class="ui">
+<canvas id="game"></canvas>
+<div id="hud"><div class="bar"><i id="hp"></i></div><div class="bar"><i id="en"></i></div><div class="bar"><i id="st" style="background:#c9a23a"></i></div><span id="info"></span></div>
+<button id="bL">Trái</button><button id="bR">Phải</button>
+<button id="bA">Đánh</button><button id="bJ">Nhảy</button><button id="bD">Né</button><button id="bS">Kỹ năng</button>
+<button id="bH">Bình</button><button id="bP">Dừng</button>
+<button id="bI" class="off">Xem</button><button id="bN">Ký</button>
+<button id="bT">Trọng</button><button id="bG">Đỡ</button><button id="bK">Rune</button>
+<button id="b3" class="off"></button><button id="b4" class="off"></button>
+<div id="panel"></div>
+<div id="dialog"></div>
+<div id="banner"></div>
+<div id="title"><h1>ECHO OF THE FALLEN</h1><button id="tCont">Tiếp tục</button><button id="tNew">Chơi mới</button></div>
+<div id="confirm"><p></p><button id="cYes">Đồng ý</button><button id="cNo">Hủy</button></div>
+<div id="menu">
+<button data-m="resume">Tiếp tục</button><button data-m="shake">Bật/tắt rung</button>
+<button data-m="export">Xuất mã save</button><button data-m="import">Nhập mã save</button>
+<button data-m="reset">Xóa Save / Chơi lại</button>
+<button data-m="boss" style="opacity:.5;font-size:11px">Dev: Reset Boss</button>
+</div>
+<div id="rot">Xoay ngang điện thoại để chơi</div>
+<div id="err" style="display:none;position:fixed;left:10px;right:10px;top:70px;z-index:10;background:#5a1512;color:#fff;padding:10px;font:14px monospace;white-space:pre-wrap"></div>
+<script>
+function showErr(t){var e=document.getElementById('err');e.style.display='block';e.textContent+=t+'\n';}
+addEventListener('error',function(ev){
+  var src=(ev.target&&ev.target.src)||ev.filename||'';
+  if(ev.target&&ev.target.tagName){if(/core\.js/.test(src))showErr('Không tải được core.js: kiểm tra tên file và đặt cùng thư mục với index.html');return;}
+  showErr('Lỗi: '+ev.message+' ('+src.split('/').pop()+' dòng '+ev.lineno+')');
+},true);
+</script>
+<script src="core.js?v=12"></script>
+<script src="items.js?v=12"></script>
+<script src="story.js?v=12"></script>
+<script src="act1.js?v=12"></script>
+<script src="ui.js?v=12"></script>
+<script src="phase2.js?v=12"></script>
+<script>if(typeof GAME!=='undefined'&&!GAME.skillReg)showErr('KIỂM TRA: phase2.js đang là bản CŨ hoặc không nằm cạnh index.html. Trang đang mở: '+location.href);</script>
+<script src="world.js?v=12"></script>
+<script src="act2.js?v=12"></script>
+<script src="admin.js?v=12"></script>
+<script src="admin2.js?v=12"></script>
+<script src="audio.js?v=12"></script>
+<script>if(typeof GAME==='undefined')showErr('core.js chưa chạy được (thiếu file, file rỗng hoặc dán thiếu).');else GAME.start();</script>
+</body></html>
